@@ -350,9 +350,49 @@ void CVEngine::setMutedCV(uint8_t mask) {
 	}
 }
 
+void CVEngine::setManualGates(uint8_t high, uint8_t taken) {
+	high &= (1 << NUM_GATE_CHANNELS) - 1;
+	taken &= (1 << NUM_GATE_CHANNELS) - 1;
+	uint8_t changed = (manualGatesHigh_ ^ high) | (manualGatesTaken_ ^ taken);
+	manualGatesHigh_ = high;
+	manualGatesTaken_ = taken;
+	for (uint8_t ch = 0; ch < NUM_GATE_CHANNELS; ch++) {
+		if (changed & (1 << ch)) {
+			physicallySwitchGate(ch);
+		}
+	}
+}
+
+void CVEngine::setManualCV(uint8_t cvMask) {
+	cvMask &= (1 << NUM_PHYSICAL_CV_CHANNELS) - 1;
+	uint8_t released = manualCV_ & ~cvMask;
+	manualCV_ = cvMask;
+	for (uint8_t ch = 0; ch < NUM_PHYSICAL_CV_CHANNELS; ch++) {
+		if (released & (1 << ch)) {
+			writeVoltage(ch, wantedVoltageCode_[ch]); // back to what the notes or generator want
+		}
+	}
+}
+
+void CVEngine::sendManualVoltage(uint8_t channel, uint16_t code) {
+	if (channel < NUM_PHYSICAL_CV_CHANNELS && (manualCV_ & (1 << channel))) {
+		writeVoltage(channel, code);
+	}
+}
+
 void CVEngine::sendVoltageOut(uint8_t channel, uint16_t voltage) {
 	if (channel < NUM_PHYSICAL_CV_CHANNELS) {
 		wantedVoltageCode_[channel] = voltage;
+		if (manualCV_ & (1 << channel)) {
+			cvOutPending = false; // the manual layer is writing this channel; nothing to wait for
+			return;
+		}
+	}
+	writeVoltage(channel, voltage);
+}
+
+void CVEngine::writeVoltage(uint8_t channel, uint16_t voltage) {
+	if (channel < NUM_PHYSICAL_CV_CHANNELS) {
 		if (mutedCV_ & (1 << channel)) {
 			// nothing will be written, so nothing is pending: gates waiting for "the CV write to finish" must go ahead
 			cvOutPending = false;
@@ -386,7 +426,8 @@ bool CVEngine::gateRecentlyOn(uint8_t channel, int32_t holdMs) const {
 }
 
 void CVEngine::physicallySwitchGate(int32_t channel) {
-	bool high = gateChannels[channel].on && !(mutedGates_ & (1 << channel));
+	bool normal = gateChannels[channel].on && !(manualGatesTaken_ & (1 << channel));
+	bool high = (normal || (manualGatesHigh_ & (1 << channel))) && !(mutedGates_ & (1 << channel));
 	if (high && !gateWasHigh_[channel]) {
 		gateRises_[channel]++;
 	}

@@ -15,6 +15,7 @@
  * If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "gui/views/manual_view.h"
 #include "gui/views/eurorack_view.h"
 #include "definitions_cxx.hpp"
 #include "extern.h"
@@ -540,6 +541,23 @@ ActionResult EurorackView::buttonAction(deluge::hid::Button b, bool on, bool inC
 			openedFromHere_ = true;
 			changeRootUI(b == CV ? static_cast<UI*>(&chaosView)
 			                     : (b == KEYBOARD ? static_cast<UI*>(&turingView) : static_cast<UI*>(&voiceView)));
+		}
+		return ActionResult::DEALT_WITH;
+	}
+
+	// SYNTH opens the manual gate and CV trigger view
+	if (b == SYNTH) {
+		if (on) {
+			if (inCardRoutine) {
+				return ActionResult::REMIND_ME_OUTSIDE_CARD_ROUTINE;
+			}
+			if (!getCurrentClip()) {
+				showNotice("Open a clip first");
+				return ActionResult::DEALT_WITH;
+			}
+			display->cancelPopup();
+			openedFromHere_ = true;
+			changeRootUI(&manualView);
 		}
 		return ActionResult::DEALT_WITH;
 	}

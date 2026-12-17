@@ -69,6 +69,7 @@
 #include "processing/engines/crossmod_runner.h"
 #include "processing/engines/billiards_runner.h"
 #include "processing/engines/kuramoto_runner.h"
+#include "processing/engines/manual_runner.h"
 #include "processing/engines/sandpile_runner.h"
 #include "processing/engines/marbles_runner.h"
 #include "processing/engines/neurons_runner.h"
@@ -1523,6 +1524,23 @@ weAreInArrangementEditorOrInClipInstance:
 		writer.writeClosingTag("sandpile");
 	}
 
+	// Manual trigger view settings (only when changed)
+	if (deluge::manual::runner::isCustomised()) {
+		auto mp = deluge::manual::runner::getSettings();
+		writer.writeOpeningTag("manual");
+		writer.writeTag("mode", static_cast<int32_t>(mp.mode));
+		writer.writeTag("layout", static_cast<int32_t>(mp.layout));
+		writer.writeTag("release", static_cast<int32_t>(mp.release));
+		writer.writeTag("range", mp.rangeVolts);
+		writer.writeTag("slew", mp.slew);
+		for (int32_t g = 0; g < deluge::manual::kNumGates; g++) {
+			char tag[8];
+			snprintf(tag, sizeof(tag), "gm%d", static_cast<int>(g));
+			writer.writeTag(tag, static_cast<int32_t>(mp.gateMode[g]));
+		}
+		writer.writeClosingTag("manual");
+	}
+
 	// Cross-modulation routes (only when any are set)
 	if (deluge::crossmod::runner::isUsed()) {
 		auto cm = deluge::crossmod::runner::getSettings();
@@ -1682,6 +1700,7 @@ Error Song::readFromFile(Deserializer& reader) {
 	deluge::kuramoto::runner::resetToDefaults();
 	deluge::billiards::runner::resetToDefaults();
 	deluge::sandpile::runner::resetToDefaults();
+	deluge::manual::runner::resetToDefaults();
 	deluge::crossmod::runner::resetToDefaults();
 	deluge::euclid::evolver::reset();
 	deluge::voice::runner::resetToDefaults();
@@ -2387,6 +2406,36 @@ unknownTag:
 				}
 				reader.exitTag("sandpile", true);
 				deluge::sandpile::runner::loadSettings(sandpile);
+			}
+
+			else if (!strcmp(tagName, "manual")) {
+				deluge::manual::Params mp;
+				reader.match('{');
+				while (*(tagName = reader.readNextTagOrAttributeName())) {
+					if (!strcmp(tagName, "mode")) {
+						mp.mode = reader.readTagOrAttributeValueInt() == 1 ? deluge::manual::Mode::TAKE : deluge::manual::Mode::OVERLAY;
+					}
+					else if (!strcmp(tagName, "layout")) {
+						mp.layout = reader.readTagOrAttributeValueInt() == 1 ? deluge::manual::Layout::FADERS : deluge::manual::Layout::XY;
+					}
+					else if (!strcmp(tagName, "release")) {
+						mp.release = reader.readTagOrAttributeValueInt() == 1 ? deluge::manual::Release::RETURN : deluge::manual::Release::HOLD;
+					}
+					else if (!strcmp(tagName, "range")) {
+						mp.rangeVolts = reader.readTagOrAttributeValueInt() == 5 ? 5 : 10;
+					}
+					else if (!strcmp(tagName, "slew")) {
+						int32_t sl = reader.readTagOrAttributeValueInt();
+						mp.slew = static_cast<uint8_t>(sl >= 0 && sl <= 3 ? sl : 0);
+					}
+					else if (tagName[0] == 'g' && tagName[1] == 'm' && tagName[2] >= '0' && tagName[2] <= '3' && tagName[3] == 0) {
+						int32_t m = reader.readTagOrAttributeValueInt();
+						mp.gateMode[tagName[2] - '0'] = static_cast<deluge::manual::GateMode>(m >= 0 && m <= 3 ? m : 0);
+					}
+					reader.exitTag(tagName);
+				}
+				reader.exitTag("manual", true);
+				deluge::manual::runner::loadSettings(mp);
 			}
 
 			else if (!strcmp(tagName, "crossmod")) {

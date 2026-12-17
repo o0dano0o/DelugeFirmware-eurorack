@@ -132,6 +132,14 @@ public:
 	uint8_t getMutedGates() const { return mutedGates_; }
 	uint8_t getMutedCV() const { return mutedCV_; }
 
+	/// Manual layer (the manual trigger view). Gates in `high` are forced on whatever else drives them, and the gates
+	/// in `taken` ignore their normal drivers entirely. A CV channel in `cvMask` outputs the manual code instead of
+	/// what its generator or notes want, which is kept ready for when the layer lets go.
+	void setManualGates(uint8_t high, uint8_t taken);
+	void setManualCV(uint8_t cvMask);
+	void sendManualVoltage(uint8_t channel, uint16_t code);
+	uint8_t getManualCV() const { return manualCV_; }
+
 	/// CV quantiser (set from the Eurorack overview): snaps the voltage of the chaos, Turing and voice outputs on a CV
 	/// channel to the notes of the song's scale
 	void setQuantisedCV(uint8_t mask);
@@ -163,6 +171,10 @@ private:
 	uint16_t lastVoltageCode_[NUM_PHYSICAL_CV_CHANNELS] = {0, 0};
 	uint16_t wantedVoltageCode_[NUM_PHYSICAL_CV_CHANNELS] = {0, 0};
 	uint8_t mutedGates_ = 0;
+	uint8_t manualGatesHigh_ = 0;
+	uint8_t manualGatesTaken_ = 0;
+	uint8_t manualCV_ = 0;
+	void writeVoltage(uint8_t channel, uint16_t voltage);
 	uint8_t mutedCV_ = 0;
 	uint8_t quantisedCV_ = 0;
 	uint16_t quantiseCode(uint8_t channel, uint16_t code) const;

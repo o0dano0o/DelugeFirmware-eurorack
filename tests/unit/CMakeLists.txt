@@ -101,6 +101,7 @@ add_executable(UnitTests
         neurons_engine_tests.cpp
         billiards_engine_tests.cpp
         sandpile_engine_tests.cpp
+        manual_engine_tests.cpp
         kuramoto_engine_tests.cpp
         crossmod_engine_tests.cpp
         pitch_tracker_tests.cpp

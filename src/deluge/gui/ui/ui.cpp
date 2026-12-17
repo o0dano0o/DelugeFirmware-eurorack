@@ -494,7 +494,8 @@ EnumStringMap<UIType, util::to_underlying(UIType::UI_TYPE_COUNT)> uiTypeMap = {
       {UIType::CROSSMOD, "crossmod"},
       {UIType::KURAMOTO, "kuramoto"},
       {UIType::BILLIARDS, "billiards"},
-      {UIType::SANDPILE, "sandpile"}}}};
+      {UIType::SANDPILE, "sandpile"},
+      {UIType::MANUAL, "manual"}}}};
 
 const char* UI::getUIName() {
 	return uiTypeMap(getUIType());

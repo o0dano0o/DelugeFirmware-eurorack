@@ -222,6 +222,7 @@ enum class UIType : uint8_t {
 	KURAMOTO,
 	BILLIARDS,
 	SANDPILE,
+	MANUAL,
 	// Keep these at the bottom!
 	UI_TYPE_COUNT,
 	NONE = 255,
